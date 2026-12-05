@@ -212,7 +212,11 @@
     },
     "shortcutsButton": "Atalhos ?",
     "sectionTags": "Etiquetas",
-    "quickReplyOpen": "Abrir na janela de escrita"
+    "quickReplyOpen": "Abrir na janela de escrita",
+    "pgpFailure": {
+      "noKey": "A mensagem está cifrada para a chave {{ids}}, que o Waxy não tem. Importe a chave privada em Definições → Segurança → Chaves, por exemplo a partir do Thunderbird.",
+      "unreadable": "O Waxy tem a chave {{ids}}, mas a mensagem não pôde ser aberta com ela. Está danificada ou a chave está incompleta."
+    }
   },
   "compose": {
     "from": "De",

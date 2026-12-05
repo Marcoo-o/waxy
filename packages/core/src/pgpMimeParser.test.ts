@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  contentTypeParameter,
-  headerValue,
-  isInlineCleartextSigned,
-  parsePgpMime,
-  splitHeadersAndBody,
-  splitMimeParts
-} from './pgpMimeParser'
+import { contentTypeParameter, headerValue, isInlineCleartextSigned, parsePgpMime, splitHeadersAndBody, splitMimeParts } from './pgpMimeParser'
 
 const CRLF = '\r\n'
 const lines = (...parts: string[]): string => parts.join(CRLF)
@@ -36,9 +29,7 @@ describe('headerValue', () => {
 
   it('unfolds values wrapped across lines', () => {
     const headers = lines('Content-Type: multipart/signed;', '\tprotocol="application/pgp-signature"')
-    expect(headerValue(headers, 'Content-Type')).toBe(
-      'multipart/signed; protocol="application/pgp-signature"'
-    )
+    expect(headerValue(headers, 'Content-Type')).toBe('multipart/signed; protocol="application/pgp-signature"')
   })
 
   it('returns null for a header that is not there', () => {
@@ -63,10 +54,7 @@ describe('contentTypeParameter', () => {
 describe('splitMimeParts', () => {
   it('returns the parts without the delimiter lines', () => {
     const body = lines('--BB', 'A: 1', '', 'erster', '--BB', 'B: 2', '', 'zweiter', '--BB--', '')
-    expect(splitMimeParts(body, 'BB')).toEqual([
-      lines('A: 1', '', 'erster'),
-      lines('B: 2', '', 'zweiter')
-    ])
+    expect(splitMimeParts(body, 'BB')).toEqual([lines('A: 1', '', 'erster'), lines('B: 2', '', 'zweiter')])
   })
 
   it('does not swallow the last part into the closing delimiter', () => {
@@ -131,9 +119,7 @@ describe('parsePgpMime', () => {
     const result = parsePgpMime(SIGNED_MESSAGE)
     expect(result.kind).toBe('signed')
     if (result.kind !== 'signed') return
-    expect(result.signedEntity).toBe(
-      lines('Content-Type: text/plain; charset=utf-8', '', 'Hallo Welt')
-    )
+    expect(result.signedEntity).toBe(lines('Content-Type: text/plain; charset=utf-8', '', 'Hallo Welt'))
     expect(result.signature).toContain('BEGIN PGP SIGNATURE')
   })
 
@@ -145,22 +131,56 @@ describe('parsePgpMime', () => {
     expect(result.ciphertext.endsWith('-----END PGP MESSAGE-----')).toBe(true)
   })
 
+  it('reads a ciphertext that was sent as quoted-printable', () => {
+    // The `=` of a checksum line is written as =3D, and a long line is cut with a soft break.
+    const encoded = ENCRYPTED_MESSAGE.replace(
+      'Content-Type: application/octet-stream',
+      'Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: quoted-printable'
+    ).replace('xyz', 'x=\r\nyz\r\n=3Dabcd')
+    const result = parsePgpMime(encoded)
+    expect(result.kind).toBe('encrypted')
+    if (result.kind !== 'encrypted') return
+    expect(result.ciphertext).toBe(lines('-----BEGIN PGP MESSAGE-----', '', 'xyz', '=abcd', '-----END PGP MESSAGE-----'))
+  })
+
+  it('reads a ciphertext that was sent as base64', () => {
+    const armored = lines('-----BEGIN PGP MESSAGE-----', '', 'abc', '-----END PGP MESSAGE-----')
+    const message = lines(
+      'Content-Type: multipart/encrypted; protocol="application/pgp-encrypted"; boundary="b"',
+      '',
+      '--b',
+      'Content-Type: application/pgp-encrypted',
+      '',
+      'Version: 1',
+      '--b',
+      'Content-Type: application/octet-stream',
+      'Content-Transfer-Encoding: base64',
+      '',
+      btoa(armored),
+      '--b--',
+      ''
+    )
+    const result = parsePgpMime(message)
+    expect(result.kind).toBe('encrypted')
+    if (result.kind !== 'encrypted') return
+    expect(result.ciphertext).toBe(armored)
+  })
+
+  it('finds the parts of a source that has bare line feeds', () => {
+    expect(parsePgpMime(ENCRYPTED_MESSAGE.replace(/\r\n/g, '\n')).kind).toBe('encrypted')
+  })
+
   it('ignores a plain message', () => {
     expect(parsePgpMime(lines('Content-Type: text/plain', '', 'Hallo')).kind).toBe('none')
   })
 
   it('ignores multipart/signed that is not signed with PGP', () => {
-    const smime = SIGNED_MESSAGE.replace(
-      'protocol="application/pgp-signature"',
-      'protocol="application/pkcs7-signature"'
-    )
+    const smime = SIGNED_MESSAGE.replace('protocol="application/pgp-signature"', 'protocol="application/pkcs7-signature"')
     expect(parsePgpMime(smime).kind).toBe('none')
   })
 
   it('ignores an encrypted shape whose second part holds no PGP message', () => {
-    expect(parsePgpMime(ENCRYPTED_MESSAGE.replace('BEGIN PGP MESSAGE', 'BEGIN SOMETHING')).kind).toBe(
-      'none'
-    )
+    expect(parsePgpMime(ENCRYPTED_MESSAGE.replace('BEGIN PGP MESSAGE', 'BEGIN SOMETHING')).kind).toBe('none')
   })
 })
 

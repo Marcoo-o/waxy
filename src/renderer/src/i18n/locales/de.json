@@ -212,7 +212,11 @@
     },
     "shortcutsButton": "Tastenkürzel ?",
     "sectionTags": "Tags",
-    "quickReplyOpen": "Im Fenster öffnen"
+    "quickReplyOpen": "Im Fenster öffnen",
+    "pgpFailure": {
+      "noKey": "Die Nachricht ist für den Schlüssel {{ids}} verschlüsselt, und den hat Waxy nicht. Importiere den privaten Schlüssel unter Einstellungen → Sicherheit → Schlüssel, zum Beispiel aus Thunderbird.",
+      "unreadable": "Waxy hat den Schlüssel {{ids}}, aber die Nachricht ließ sich damit nicht öffnen. Sie ist beschädigt, oder der Schlüssel ist unvollständig."
+    }
   },
   "compose": {
     "from": "Von",

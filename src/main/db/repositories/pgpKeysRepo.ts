@@ -40,13 +40,7 @@ function toAccountKey(row: AccountPgpKeyRow): AccountPgpKey {
  * Importing a key is always a statement about what to use from now on. Whatever was active
  * before stays in the ring, which is the whole point, but stops being what signs.
  */
-export async function saveAccountPgpKey(
-  db: SqlDb,
-  accountId: string,
-  publicKeyArmored: string,
-  privateKeyArmored: string,
-  fingerprint: string
-): Promise<void> {
+export async function saveAccountPgpKey(db: SqlDb, accountId: string, publicKeyArmored: string, privateKeyArmored: string, fingerprint: string): Promise<void> {
   const encrypted = encryptSecret(privateKeyArmored)
   await db.transaction(async (tx) => {
     await tx.run('UPDATE account_pgp_keys SET is_active = 0 WHERE account_id = ?', accountId)
@@ -67,14 +61,8 @@ export async function saveAccountPgpKey(
 }
 
 /** The key this account signs and encrypts with. */
-export async function getAccountPgpKey(
-  db: SqlDb,
-  accountId: string
-): Promise<AccountPgpKey | undefined> {
-  const row = await db.get<AccountPgpKeyRow>(
-    'SELECT * FROM account_pgp_keys WHERE account_id = ? AND is_active = 1',
-    accountId
-  )
+export async function getAccountPgpKey(db: SqlDb, accountId: string): Promise<AccountPgpKey | undefined> {
+  const row = await db.get<AccountPgpKeyRow>('SELECT * FROM account_pgp_keys WHERE account_id = ? AND is_active = 1', accountId)
   return row ? toAccountKey(row) : undefined
 }
 
@@ -84,10 +72,7 @@ export async function getAccountPgpKey(
  * Used for decryption, where the active key is only a good first guess: a message from before
  * the last rotation opens with a key that is no longer the one being handed out.
  */
-export async function listAccountPrivateKeys(
-  db: SqlDb,
-  accountId: string
-): Promise<AccountPgpKey[]> {
+export async function listAccountPrivateKeys(db: SqlDb, accountId: string): Promise<AccountPgpKey[]> {
   const rows = await db.all<AccountPgpKeyRow>(
     `SELECT * FROM account_pgp_keys WHERE account_id = ?
      ORDER BY is_active DESC, created_at DESC`,
@@ -96,12 +81,25 @@ export async function listAccountPrivateKeys(
   return rows.map(toAccountKey)
 }
 
+/**
+ * Every private key of the profile, the keys of one account first.
+ *
+ * A mail is encrypted to a key, not to an account: it may arrive on an address whose account never got the key (the key came from another program, or from another account of the same person), and a program that
+ * only tries the keys of the receiving account says it cannot open what it holds the key for.
+ */
+export async function listProfilePrivateKeys(db: SqlDb, accountId: string): Promise<AccountPgpKey[]> {
+  const rows = await db.all<AccountPgpKeyRow>(
+    `SELECT * FROM account_pgp_keys
+     ORDER BY (account_id = ?) DESC, is_active DESC, created_at DESC`,
+    accountId
+  )
+  return rows.map(toAccountKey)
+}
+
 export async function listAccountKeyInfos(
   db: SqlDb,
   accountId: string
-): Promise<
-  { fingerprint: string; isActive: boolean; createdAt: string; publicKeyArmored: string }[]
-> {
+): Promise<{ fingerprint: string; isActive: boolean; createdAt: string; publicKeyArmored: string }[]> {
   const rows = await db.all<{
     fingerprint: string
     is_active: number
@@ -136,30 +134,19 @@ export async function hasAccountPgpKey(db: SqlDb, accountId: string): Promise<bo
  * Deleting the active key promotes the next most recent one rather than leaving the account
  * with a ring it cannot sign from.
  */
-export async function deleteAccountPgpKey(
-  db: SqlDb,
-  accountId: string,
-  fingerprint?: string
-): Promise<void> {
+export async function deleteAccountPgpKey(db: SqlDb, accountId: string, fingerprint?: string): Promise<void> {
   if (!fingerprint) {
     await db.run('DELETE FROM account_pgp_keys WHERE account_id = ?', accountId)
     return
   }
   await db.transaction(async (tx) => {
-    await tx.run(
-      'DELETE FROM account_pgp_keys WHERE account_id = ? AND fingerprint = ?',
-      accountId,
-      fingerprint
-    )
+    await tx.run('DELETE FROM account_pgp_keys WHERE account_id = ? AND fingerprint = ?', accountId, fingerprint)
     await promoteAccountKeyIfNoneActive(tx, accountId)
   })
 }
 
 async function promoteAccountKeyIfNoneActive(db: SqlDb, accountId: string): Promise<void> {
-  const active = await db.get(
-    'SELECT 1 FROM account_pgp_keys WHERE account_id = ? AND is_active = 1',
-    accountId
-  )
+  const active = await db.get('SELECT 1 FROM account_pgp_keys WHERE account_id = ? AND is_active = 1', accountId)
   if (active) return
   await db.run(
     `UPDATE account_pgp_keys SET is_active = 1
@@ -172,40 +159,21 @@ async function promoteAccountKeyIfNoneActive(db: SqlDb, accountId: string): Prom
   )
 }
 
-export async function setActiveAccountKey(
-  db: SqlDb,
-  accountId: string,
-  fingerprint: string
-): Promise<void> {
+export async function setActiveAccountKey(db: SqlDb, accountId: string, fingerprint: string): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.run('UPDATE account_pgp_keys SET is_active = 0 WHERE account_id = ?', accountId)
-    await tx.run(
-      'UPDATE account_pgp_keys SET is_active = 1 WHERE account_id = ? AND fingerprint = ?',
-      accountId,
-      fingerprint
-    )
+    await tx.run('UPDATE account_pgp_keys SET is_active = 1 WHERE account_id = ? AND fingerprint = ?', accountId, fingerprint)
   })
 }
 
-export async function deleteContactPgpKey(
-  db: SqlDb,
-  contactId: string,
-  fingerprint?: string
-): Promise<void> {
+export async function deleteContactPgpKey(db: SqlDb, contactId: string, fingerprint?: string): Promise<void> {
   if (!fingerprint) {
     await db.run('DELETE FROM contact_pgp_keys WHERE contact_id = ?', contactId)
     return
   }
   await db.transaction(async (tx) => {
-    await tx.run(
-      'DELETE FROM contact_pgp_keys WHERE contact_id = ? AND fingerprint = ?',
-      contactId,
-      fingerprint
-    )
-    const active = await tx.get(
-      'SELECT 1 FROM contact_pgp_keys WHERE contact_id = ? AND is_active = 1',
-      contactId
-    )
+    await tx.run('DELETE FROM contact_pgp_keys WHERE contact_id = ? AND fingerprint = ?', contactId, fingerprint)
+    const active = await tx.get('SELECT 1 FROM contact_pgp_keys WHERE contact_id = ? AND is_active = 1', contactId)
     if (active) return
     await tx.run(
       `UPDATE contact_pgp_keys SET is_active = 1
@@ -221,9 +189,7 @@ export async function deleteContactPgpKey(
 
 /** The active fingerprint per contact. What the contact list shows. */
 export async function listContactKeyFingerprints(db: SqlDb): Promise<Record<string, string>> {
-  const rows = await db.all<{ contact_id: string; fingerprint: string }>(
-    'SELECT contact_id, fingerprint FROM contact_pgp_keys WHERE is_active = 1'
-  )
+  const rows = await db.all<{ contact_id: string; fingerprint: string }>('SELECT contact_id, fingerprint FROM contact_pgp_keys WHERE is_active = 1')
   return Object.fromEntries(rows.map((r) => [r.contact_id, r.fingerprint]))
 }
 
@@ -288,10 +254,7 @@ const CONTACT_KEY_COLUMNS = `pk.contact_id, c.email, pk.fingerprint, pk.source,
        pk.discovered_for_account_id, pk.updated_at`
 
 /** What is known about the active key for one address. Null when there is none. */
-export async function getContactKeyInfoByEmail(
-  db: SqlDb,
-  email: string
-): Promise<ContactKeyInfo | null> {
+export async function getContactKeyInfoByEmail(db: SqlDb, email: string): Promise<ContactKeyInfo | null> {
   const row = await db.get<ContactKeyRow>(
     `SELECT ${CONTACT_KEY_COLUMNS}
      FROM contact_pgp_keys pk JOIN contacts c ON c.id = pk.contact_id
@@ -336,17 +299,11 @@ export async function listContactKeysFor(
 
 /** The contact's active public key. What a message to them is encrypted to. */
 export async function getContactPgpKey(db: SqlDb, contactId: string): Promise<string | undefined> {
-  const row = await db.get<{ public_key_armored: string }>(
-    'SELECT public_key_armored FROM contact_pgp_keys WHERE contact_id = ? AND is_active = 1',
-    contactId
-  )
+  const row = await db.get<{ public_key_armored: string }>('SELECT public_key_armored FROM contact_pgp_keys WHERE contact_id = ? AND is_active = 1', contactId)
   return row?.public_key_armored
 }
 
-export async function getContactPgpKeyByEmail(
-  db: SqlDb,
-  email: string
-): Promise<string | undefined> {
+export async function getContactPgpKeyByEmail(db: SqlDb, email: string): Promise<string | undefined> {
   const row = await db.get<{ public_key_armored: string }>(
     `SELECT pk.public_key_armored FROM contact_pgp_keys pk
      JOIN contacts c ON c.id = pk.contact_id
