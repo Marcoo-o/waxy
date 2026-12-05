@@ -1058,10 +1058,46 @@
       "key": "Key"
     },
     "backup": {
-      "soon": "The backup file does not exist on the desktop yet. The phone app has it; the file follows the same format, and the desktop is meant to read and write it later.",
-      "today": "What can be saved today",
-      "contacts": "Addresses as vCard: page “Addresses”, “Save as vCard”.",
-      "keys": "OpenPGP keys: page “Security”, under “Keys”."
+      "make": "Create a backup",
+      "makeHint": "A file with your accounts, senders, addresses, tags, rules, settings and keys. The messages are not in it; the server has them.",
+      "passwords": "Include the passwords of the accounts",
+      "passwordsHint": "Without them you enter them again after putting it back.",
+      "privateKeys": "Include the private keys",
+      "privateKeysHint": "Without them you cannot read old encrypted messages on a new device.",
+      "password": "Password for the file",
+      "passwordHint": "At least {{n}} characters. Without this password the file cannot be opened, and there is no way around it.",
+      "create": "Create backup …",
+      "created": "Saved to {{path}}: {{counts}}.",
+      "restore": "Restore a backup",
+      "restoreHint": "Adds what is missing and leaves what is there as it is. A file from the phone works too.",
+      "restoreAction": "Choose a file and restore …",
+      "restoreDone": "Restored: {{added}} new, {{known}} were there already.",
+      "noPassword_other": "{{count}} accounts were added without a password and cannot connect until you enter one (Accounts → Edit).",
+      "rulesWaiting_other": "{{count}} rules wait until their folders are there after the first sync: then put the backup back once more.",
+      "problem": {
+        "password": "The password is wrong, or the file is not a backup.",
+        "notBackup": "The file is not a Waxy backup.",
+        "newer": "The file is from a newer version of Waxy. Update Waxy and try again."
+      },
+      "counts": {
+        "accounts_one": "1 account",
+        "accounts_other": "{{count}} accounts",
+        "identities_one": "1 sender",
+        "identities_other": "{{count}} senders",
+        "keys_one": "1 key",
+        "keys_other": "{{count}} keys",
+        "contacts_one": "1 address",
+        "contacts_other": "{{count}} addresses",
+        "tags_one": "1 tag",
+        "tags_other": "{{count}} tags",
+        "rules_one": "1 rule",
+        "rules_other": "{{count}} rules",
+        "settings_one": "1 setting",
+        "settings_other": "{{count}} settings",
+        "nothing": "nothing"
+      },
+      "noPassword_one": "{{count}} account was added without a password and cannot connect until you enter one (Accounts → Edit).",
+      "rulesWaiting_one": "{{count}} rule waits until its folder is there after the first sync: then put the backup back once more."
     }
   }
 }

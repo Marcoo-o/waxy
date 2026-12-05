@@ -1,3 +1,4 @@
+import type { BackupCounts, RestoreResult } from '@waxy/core/backupBundle'
 import type { KeyAssignment } from '@waxy/core/keyImport'
 import type { MailContentPolicy } from '@waxy/core/mailCsp'
 import type {
@@ -139,6 +140,8 @@ export const IpcChannels = {
   contactsImportVCard: 'contacts:importVCard',
   contactsExportVCard: 'contacts:exportVCard',
   contactsImportThunderbird: 'contacts:importThunderbird',
+  backupCreate: 'backup:create',
+  backupRestore: 'backup:restore',
   filterRulesImportThunderbird: 'filterRules:importThunderbird',
   pgpGetKeyInfo: 'pgp:getKeyInfo',
   pgpGenerateKeyPair: 'pgp:generateKeyPair',
@@ -412,6 +415,16 @@ export interface IpcInvokeMap {
   [IpcChannels.contactsImportThunderbird]: {
     args: Record<string, never>
     result: { added: number; updated: number; skipped: number } | null
+  }
+  /** Writes a sealed backup file after asking where. Null when the dialog was dismissed. */
+  [IpcChannels.backupCreate]: {
+    args: { password: string; passwords: boolean; privateKeys: boolean }
+    result: { savedPath: string; counts: BackupCounts } | null
+  }
+  /** Reads a backup file after asking which, and puts back what is not there. Null when the dialog was dismissed. */
+  [IpcChannels.backupRestore]: {
+    args: { password: string }
+    result: { problem: 'password' | 'notBackup' | 'newer' } | { restored: RestoreResult; contained: BackupCounts } | null
   }
   /** Reads the filter rules of one account. Null when no profile was found at all. */
   [IpcChannels.filterRulesImportThunderbird]: {

@@ -1058,10 +1058,46 @@
       "key": "Clave"
     },
     "backup": {
-      "soon": "El archivo de copia aún no existe en el escritorio. La app del móvil lo tiene; el archivo sigue el mismo formato y el escritorio podrá leerlo y escribirlo más adelante.",
-      "today": "Lo que ya se puede guardar",
-      "contacts": "Direcciones como vCard: página «Direcciones», «Guardar como vCard».",
-      "keys": "Claves OpenPGP: página «Seguridad», en «Claves»."
+      "make": "Crear una copia",
+      "makeHint": "Un archivo con tus cuentas, remitentes, direcciones, etiquetas, reglas, ajustes y claves. Los mensajes no están; los tiene el servidor.",
+      "passwords": "Incluir las contraseñas de las cuentas",
+      "passwordsHint": "Sin ellas tendrás que volver a introducirlas al restaurar.",
+      "privateKeys": "Incluir las claves privadas",
+      "privateKeysHint": "Sin ellas no podrás leer mensajes cifrados antiguos en un dispositivo nuevo.",
+      "password": "Contraseña del archivo",
+      "passwordHint": "Al menos {{n}} caracteres. Sin esta contraseña el archivo no se puede abrir y no hay forma de evitarlo.",
+      "create": "Crear copia …",
+      "created": "Guardado en {{path}}: {{counts}}.",
+      "restore": "Restaurar una copia",
+      "restoreHint": "Añade lo que falta y deja lo que ya está como está. Un archivo del móvil también sirve.",
+      "restoreAction": "Elegir un archivo y restaurar …",
+      "restoreDone": "Restaurado: {{added}} nuevos, {{known}} ya estaban.",
+      "noPassword_other": "{{count}} cuentas se añadieron sin contraseña y no podrán conectarse hasta que la introduzcas (Cuentas → Editar).",
+      "rulesWaiting_other": "{{count}} reglas esperan a que sus carpetas existan tras la primera sincronización: entonces restaura la copia otra vez.",
+      "problem": {
+        "password": "La contraseña no es correcta, o el archivo no es una copia.",
+        "notBackup": "El archivo no es una copia de Waxy.",
+        "newer": "El archivo es de una versión más nueva de Waxy. Actualiza Waxy e inténtalo de nuevo."
+      },
+      "counts": {
+        "accounts_one": "1 cuenta",
+        "accounts_other": "{{count}} cuentas",
+        "identities_one": "1 remitente",
+        "identities_other": "{{count}} remitentes",
+        "keys_one": "1 clave",
+        "keys_other": "{{count}} claves",
+        "contacts_one": "1 dirección",
+        "contacts_other": "{{count}} direcciones",
+        "tags_one": "1 etiqueta",
+        "tags_other": "{{count}} etiquetas",
+        "rules_one": "1 regla",
+        "rules_other": "{{count}} reglas",
+        "settings_one": "1 ajuste",
+        "settings_other": "{{count}} ajustes",
+        "nothing": "nada"
+      },
+      "noPassword_one": "{{count}} cuenta se añadió sin contraseña y no podrá conectarse hasta que la introduzcas (Cuentas → Editar).",
+      "rulesWaiting_one": "{{count}} regla espera a que su carpeta exista tras la primera sincronización: entonces restaura la copia otra vez."
     }
   }
 }

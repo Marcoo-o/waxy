@@ -1058,10 +1058,46 @@
       "key": "Schlüssel"
     },
     "backup": {
-      "soon": "Die Sicherungsdatei gibt es auf dem Desktop noch nicht. In der Handy-App ist sie da; die Datei folgt demselben Format, und der Desktop soll sie später lesen und schreiben können.",
-      "today": "Schon heute lässt sich sichern",
-      "contacts": "Adressen als vCard: Seite „Adressen“, „Als vCard sichern“.",
-      "keys": "OpenPGP-Schlüssel: Seite „Sicherheit“, unter „Schlüssel“."
+      "make": "Sicherung erstellen",
+      "makeHint": "Eine Datei mit deinen Konten, Absendern, Adressen, Tags, Regeln, Einstellungen und Schlüsseln. Die Nachrichten sind nicht darin; die hat der Server.",
+      "passwords": "Passwörter der Konten mitsichern",
+      "passwordsHint": "Ohne sie musst du sie nach dem Zurückspielen neu eingeben.",
+      "privateKeys": "Private Schlüssel mitsichern",
+      "privateKeysHint": "Ohne sie kannst du alte verschlüsselte Nachrichten auf einem neuen Gerät nicht lesen.",
+      "password": "Passwort für die Datei",
+      "passwordHint": "Mindestens {{n}} Zeichen. Ohne dieses Passwort lässt sich die Datei nicht öffnen, und es gibt keinen Weg um es herum.",
+      "create": "Sicherung erstellen …",
+      "created": "Gesichert in {{path}}: {{counts}}.",
+      "restore": "Sicherung zurückspielen",
+      "restoreHint": "Fügt hinzu, was fehlt, und lässt alles, was schon da ist, wie es ist. Eine Datei vom Handy geht auch.",
+      "restoreAction": "Datei wählen und zurückspielen …",
+      "restoreDone": "Zurückgespielt: {{added}} neu, {{known}} waren schon da.",
+      "noPassword_other": "{{count}} Konten wurden ohne Passwort angelegt und können sich erst verbinden, wenn du eines einträgst (Konten → Bearbeiten).",
+      "rulesWaiting_other": "{{count}} Regeln warten, bis ihre Ordner nach der ersten Synchronisierung da sind: dann die Sicherung noch einmal zurückspielen.",
+      "problem": {
+        "password": "Das Passwort stimmt nicht, oder die Datei ist keine Sicherung.",
+        "notBackup": "Die Datei ist keine Waxy-Sicherung.",
+        "newer": "Die Datei stammt von einer neueren Waxy-Version. Aktualisiere Waxy und versuche es noch einmal."
+      },
+      "counts": {
+        "accounts_one": "1 Konto",
+        "accounts_other": "{{count}} Konten",
+        "identities_one": "1 Absender",
+        "identities_other": "{{count}} Absender",
+        "keys_one": "1 Schlüssel",
+        "keys_other": "{{count}} Schlüssel",
+        "contacts_one": "1 Adresse",
+        "contacts_other": "{{count}} Adressen",
+        "tags_one": "1 Tag",
+        "tags_other": "{{count}} Tags",
+        "rules_one": "1 Regel",
+        "rules_other": "{{count}} Regeln",
+        "settings_one": "1 Einstellung",
+        "settings_other": "{{count}} Einstellungen",
+        "nothing": "nichts"
+      },
+      "noPassword_one": "{{count}} Konto wurde ohne Passwort angelegt und kann sich erst verbinden, wenn du eines einträgst (Konten → Bearbeiten).",
+      "rulesWaiting_one": "{{count}} Regel wartet, bis ihr Ordner nach der ersten Synchronisierung da ist: dann die Sicherung noch einmal zurückspielen."
     }
   }
 }

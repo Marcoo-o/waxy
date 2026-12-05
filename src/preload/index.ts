@@ -147,6 +147,10 @@ const api: WaxyApi = {
     exportVCard: () => invoke(IpcChannels.contactsExportVCard, {}),
     importThunderbird: () => invoke(IpcChannels.contactsImportThunderbird, {})
   },
+  backup: {
+    create: (args: IpcInvokeMap[typeof IpcChannels.backupCreate]['args']) => invoke(IpcChannels.backupCreate, args),
+    restore: (password: string) => invoke(IpcChannels.backupRestore, { password })
+  },
   pgp: {
     getKeyInfo: (accountId: string) => invoke(IpcChannels.pgpGetKeyInfo, { accountId }),
     generateKeyPair: (args: IpcInvokeMap[typeof IpcChannels.pgpGenerateKeyPair]['args']) => invoke(IpcChannels.pgpGenerateKeyPair, args),
