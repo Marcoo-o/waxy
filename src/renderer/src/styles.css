@@ -2465,3 +2465,11 @@ legend {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Why an encrypted message did not open, in a line under the badge that says it did not. */
+.pgp-failure {
+  margin: 0 0.75rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}

@@ -212,7 +212,11 @@
     },
     "shortcutsButton": "Raccourcis ?",
     "sectionTags": "Étiquettes",
-    "quickReplyOpen": "Ouvrir dans la fenêtre d'écriture"
+    "quickReplyOpen": "Ouvrir dans la fenêtre d'écriture",
+    "pgpFailure": {
+      "noKey": "Le message est chiffré pour la clé {{ids}}, que Waxy n'a pas. Importez la clé privée sous Réglages → Sécurité → Clés, par exemple depuis Thunderbird.",
+      "unreadable": "Waxy a la clé {{ids}}, mais le message n'a pas pu être ouvert avec elle. Il est endommagé, ou la clé est incomplète."
+    }
   },
   "compose": {
     "from": "De",

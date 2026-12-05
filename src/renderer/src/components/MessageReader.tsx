@@ -629,6 +629,12 @@ function MessageReader({ message, loading, moveTargets, flagged, actions }: Mess
             </p>
           )}
 
+          {message.pgpStatus === 'encrypted-failed' && message.pgpFailure && (
+            <p className="pgp-failure">
+              {t(`mailbox.pgpFailure.${message.pgpFailure.reason}`, { ids: message.pgpFailure.keyIds.map((id) => id.slice(-16).toUpperCase()).join(', ') })}
+            </p>
+          )}
+
           <SenderKeyRow
             accountId={message.accountId}
             senderAddress={sender?.address ?? ''}

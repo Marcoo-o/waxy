@@ -212,7 +212,11 @@
     },
     "shortcutsButton": "Shortcuts ?",
     "sectionTags": "Tags",
-    "quickReplyOpen": "Open in the writing window"
+    "quickReplyOpen": "Open in the writing window",
+    "pgpFailure": {
+      "noKey": "The message is encrypted to the key {{ids}}, which Waxy does not have. Import the private key under Settings → Security → Keys, for example from Thunderbird.",
+      "unreadable": "Waxy has the key {{ids}}, but the message could not be opened with it. It is damaged, or the key is incomplete."
+    }
   },
   "compose": {
     "from": "From",

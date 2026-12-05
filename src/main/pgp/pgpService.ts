@@ -49,9 +49,7 @@ export async function keyFactsFrom(publicKeyArmored: string): Promise<KeyFacts> 
 }
 
 /** WKD serves binary keys while keyservers serve ASCII armor. Normalize either to armor. */
-export async function normalizeDiscoveredKey(
-  material: Buffer
-): Promise<{ publicKeyArmored: string; fingerprint: string }> {
+export async function normalizeDiscoveredKey(material: Buffer): Promise<{ publicKeyArmored: string; fingerprint: string }> {
   const asText = material.toString('utf8')
   const key = asText.includes('BEGIN PGP PUBLIC KEY BLOCK')
     ? await openpgp.readKey({ armoredKey: asText })
@@ -62,9 +60,7 @@ export async function normalizeDiscoveredKey(
 
 export type UnlockFailure = 'wrongPassphrase' | 'passphraseRequired' | 'notPrivate' | 'unreadable'
 
-export type UnlockResult =
-  | { ok: true; key: openpgp.PrivateKey }
-  | { ok: false; reason: UnlockFailure }
+export type UnlockResult = { ok: true; key: openpgp.PrivateKey } | { ok: false; reason: UnlockFailure }
 
 /**
  * Opens a private key so it can be stored ready to use.
@@ -77,10 +73,7 @@ export type UnlockResult =
  * The failure reasons are kept apart because they call for different things from the user: a
  * wrong passphrase is worth typing again, a damaged file never will be.
  */
-export async function unlockPrivateKey(
-  key: openpgp.PrivateKey,
-  passphrase: string
-): Promise<UnlockResult> {
+export async function unlockPrivateKey(key: openpgp.PrivateKey, passphrase: string): Promise<UnlockResult> {
   if (key.isDecrypted()) return { ok: true, key }
   if (passphrase === '') return { ok: false, reason: 'passphraseRequired' }
   try {
@@ -91,10 +84,7 @@ export async function unlockPrivateKey(
 }
 
 /** Accepts an armored *private* key and derives the matching public key from it. */
-export async function importKeyPair(
-  privateKeyArmored: string,
-  passphrase = ''
-): Promise<GeneratedKeyPair> {
+export async function importKeyPair(privateKeyArmored: string, passphrase = ''): Promise<GeneratedKeyPair> {
   const sealed = await openpgp.readPrivateKey({ armoredKey: privateKeyArmored })
   const unlocked = await unlockPrivateKey(sealed, passphrase)
   if (!unlocked.ok) throw new Error(unlocked.reason)
@@ -112,17 +102,9 @@ export async function importKeyPair(
  * Unlike the inline form this keeps the message intact: HTML stays HTML and attachments are
  * encrypted along with it, because the whole entity, not just some text, is the payload.
  */
-export async function encryptMimeEntity(
-  entity: string,
-  recipientPublicKeysArmored: string[],
-  senderPrivateKeyArmored: string | null
-): Promise<string> {
-  const encryptionKeys = await Promise.all(
-    recipientPublicKeysArmored.map((armored) => openpgp.readKey({ armoredKey: armored }))
-  )
-  const signingKeys = senderPrivateKeyArmored
-    ? await openpgp.readPrivateKey({ armoredKey: senderPrivateKeyArmored })
-    : undefined
+export async function encryptMimeEntity(entity: string, recipientPublicKeysArmored: string[], senderPrivateKeyArmored: string | null): Promise<string> {
+  const encryptionKeys = await Promise.all(recipientPublicKeysArmored.map((armored) => openpgp.readKey({ armoredKey: armored })))
+  const signingKeys = senderPrivateKeyArmored ? await openpgp.readPrivateKey({ armoredKey: senderPrivateKeyArmored }) : undefined
 
   const encrypted = await openpgp.encrypt({
     message: await openpgp.createMessage({ text: entity }),
@@ -133,10 +115,7 @@ export async function encryptMimeEntity(
 }
 
 /** Detached signature over a MIME entity, for the second part of a multipart/signed message. */
-export async function signMimeEntity(
-  entity: string,
-  senderPrivateKeyArmored: string
-): Promise<string> {
+export async function signMimeEntity(entity: string, senderPrivateKeyArmored: string): Promise<string> {
   const signature = await openpgp.sign({
     message: await openpgp.createMessage({ text: entity }),
     signingKeys: await openpgp.readPrivateKey({ armoredKey: senderPrivateKeyArmored }),
@@ -159,9 +138,7 @@ export type SignatureCheck = 'valid' | 'invalid' | 'unknown'
  * With several verification keys openpgp reports one result per key, and all but one of them
  * fail by design. The message was signed with a single key. One success is the answer.
  */
-async function anyVerified(
-  signatures: { verified: Promise<boolean> }[]
-): Promise<boolean> {
+async function anyVerified(signatures: { verified: Promise<boolean> }[]): Promise<boolean> {
   for (const signature of signatures) {
     try {
       await signature.verified
@@ -173,19 +150,13 @@ async function anyVerified(
   return false
 }
 
-export async function verifyDetachedSignature(
-  entity: string,
-  armoredSignature: string,
-  senderPublicKeysArmored: string[]
-): Promise<SignatureCheck> {
+export async function verifyDetachedSignature(entity: string, armoredSignature: string, senderPublicKeysArmored: string[]): Promise<SignatureCheck> {
   if (senderPublicKeysArmored.length === 0) return 'unknown'
   try {
     const result = await openpgp.verify({
       message: await openpgp.createMessage({ text: entity }),
       signature: await openpgp.readSignature({ armoredSignature }),
-      verificationKeys: await Promise.all(
-        senderPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey }))
-      )
+      verificationKeys: await Promise.all(senderPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey })))
     })
     return (await anyVerified(result.signatures)) ? 'valid' : 'invalid'
   } catch {
@@ -199,10 +170,7 @@ export interface CleartextResult {
 }
 
 /** Reads the inline form (`BEGIN PGP SIGNED MESSAGE`) that older clients still send. */
-export async function verifyCleartextMessage(
-  armored: string,
-  senderPublicKeysArmored: string[]
-): Promise<CleartextResult> {
+export async function verifyCleartextMessage(armored: string, senderPublicKeysArmored: string[]): Promise<CleartextResult> {
   const message = await openpgp.readCleartextMessage({ cleartextMessage: armored })
   if (senderPublicKeysArmored.length === 0) {
     return { plaintext: message.getText(), signature: 'unknown' }
@@ -210,9 +178,7 @@ export async function verifyCleartextMessage(
   try {
     const result = await openpgp.verify({
       message,
-      verificationKeys: await Promise.all(
-        senderPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey }))
-      )
+      verificationKeys: await Promise.all(senderPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey })))
     })
     const valid = await anyVerified(result.signatures)
     return { plaintext: message.getText(), signature: valid ? 'valid' : 'invalid' }
@@ -239,15 +205,9 @@ export async function decryptAndVerify(
   senderPublicKeysArmored: string[]
 ): Promise<DecryptResult> {
   const message = await openpgp.readMessage({ armoredMessage })
-  const decryptionKeys = await Promise.all(
-    recipientPrivateKeysArmored.map((armoredKey) => openpgp.readPrivateKey({ armoredKey }))
-  )
+  const decryptionKeys = await Promise.all(recipientPrivateKeysArmored.map((armoredKey) => openpgp.readPrivateKey({ armoredKey })))
   const verificationKeys =
-    senderPublicKeysArmored.length > 0
-      ? await Promise.all(
-          senderPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey }))
-        )
-      : undefined
+    senderPublicKeysArmored.length > 0 ? await Promise.all(senderPublicKeysArmored.map((armoredKey) => openpgp.readKey({ armoredKey }))) : undefined
 
   const result = await openpgp.decrypt({
     message,
@@ -262,6 +222,27 @@ export async function decryptAndVerify(
   }
 
   return { plaintext: result.data as string, signatureValid }
+}
+
+/**
+ * The ids of the keys a message is encrypted to, as lower case hex, and whether one of the given private keys is among them (the key itself or one of its subkeys).
+ *
+ * An id of all zeros is a hidden recipient: whoever wrote the message left out whom it is for, and every key has to be tried. That counts as held, since nothing is known against it.
+ */
+export async function encryptedTo(armoredMessage: string, privateKeysArmored: string[]): Promise<{ keyIds: string[]; held: boolean }> {
+  const message = await openpgp.readMessage({ armoredMessage })
+  const keyIds = message.getEncryptionKeyIDs().map((id) => id.toHex().toLowerCase())
+  if (keyIds.length === 0 || keyIds.some((id) => /^0+$/.test(id))) return { keyIds, held: true }
+
+  for (const armoredKey of privateKeysArmored) {
+    try {
+      const key = await openpgp.readPrivateKey({ armoredKey })
+      if (key.getKeyIDs().some((id) => keyIds.includes(id.toHex().toLowerCase()))) return { keyIds, held: true }
+    } catch {
+      // A key that cannot be read cannot be the one; the next may be.
+    }
+  }
+  return { keyIds, held: false }
 }
 
 export const PGP_MESSAGE_MARKER = '-----BEGIN PGP MESSAGE-----'

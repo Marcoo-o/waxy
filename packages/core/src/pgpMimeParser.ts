@@ -80,8 +80,49 @@ export function splitMimeParts(body: string, boundary: string): string[] {
   return parts
 }
 
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+/** What base64 says, one character to a byte. Armor is ASCII, so this is all it needs, and the core has no Buffer to ask. */
+function base64ToLatin1(text: string): string {
+  let bits = 0
+  let count = 0
+  let out = ''
+  for (const char of text) {
+    const value = BASE64.indexOf(char)
+    if (value === -1) continue
+    bits = ((bits << 6) | value) & 0xffffff
+    count += 6
+    if (count >= 8) {
+      count -= 8
+      out += String.fromCharCode((bits >>> count) & 0xff)
+    }
+  }
+  return out
+}
+
+/**
+ * The armored text of a part, with the transfer encoding it was sent in undone.
+ *
+ * RFC 3156 asks for the ciphertext to be sent as it is, but mail that went through a gateway or a library that encodes whatever is not plain 7-bit text arrives as quoted-printable or base64, and the armor then
+ * does not start with its marker, or has its `=` of the checksum written as `=3D`. A reader that only knows the ideal shape says it is no PGP mail at all.
+ */
+export function decodedPartBody(part: string): string {
+  const { headers, body } = splitHeadersAndBody(part)
+  const encoding = headerValue(headers, 'Content-Transfer-Encoding')?.toLowerCase()
+  if (encoding === 'base64') return base64ToLatin1(body).trim()
+  if (encoding === 'quoted-printable') {
+    return body
+      .replace(/=\r?\n/g, '')
+      .replace(/=([0-9A-Fa-f]{2})/g, (_match, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+      .trim()
+  }
+  return body.trim()
+}
+
 /** Recognises the two PGP/MIME shapes; anything else is reported as `none`. */
-export function parsePgpMime(source: string): PgpMimePart {
+export function parsePgpMime(rawSource: string): PgpMimePart {
+  // A source with bare line feeds is split on CRLF all the same: its parts would not be found otherwise, and a signed entity of it would not have been signed as it lies there either.
+  const source = rawSource.includes(CRLF) ? rawSource : rawSource.replace(/\n/g, CRLF)
   const { headers, body } = splitHeadersAndBody(source)
   const contentType = headerValue(headers, 'Content-Type')
   if (!contentType) return { kind: 'none' }
@@ -95,7 +136,7 @@ export function parsePgpMime(source: string): PgpMimePart {
     const parts = splitMimeParts(body, boundary)
     // Part 1 is the version marker, part 2 carries the ciphertext.
     if (parts.length < 2) return { kind: 'none' }
-    const ciphertext = splitHeadersAndBody(parts[1]).body.trim()
+    const ciphertext = decodedPartBody(parts[1])
     if (!ciphertext.startsWith('-----BEGIN PGP MESSAGE-----')) return { kind: 'none' }
     return { kind: 'encrypted', ciphertext }
   }

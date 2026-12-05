@@ -461,8 +461,16 @@ export interface MessageDetail {
   htmlBody: string | null
   attachments: AttachmentMeta[]
   pgpStatus: PgpStatus
+  /** Why an encrypted message could not be opened, when it could not: no key of ours is one it is encrypted to, or there is one and it did not open. */
+  pgpFailure?: PgpFailure
   /** Id of the folder this message is on its way to; see `MessageSummary.pendingMoveTo`. */
   pendingMoveTo: string | null
+}
+
+export interface PgpFailure {
+  reason: 'noKey' | 'unreadable'
+  /** The ids of the keys the message is encrypted to, as lower case hex. */
+  keyIds: string[]
 }
 
 export type PgpStatus =

@@ -1,11 +1,11 @@
 import type { SqlDb } from '../db/sqlDb'
 import { simpleParser } from 'mailparser'
-import type { MessageDetail, PgpStatus } from '@waxy/core/types'
-import { listAccountPrivateKeys, listContactPublicKeysByEmail } from '../db/repositories/pgpKeysRepo'
+import type { MessageDetail, PgpFailure, PgpStatus } from '@waxy/core/types'
+import { listContactPublicKeysByEmail, listProfilePrivateKeys } from '../db/repositories/pgpKeysRepo'
 import { getMessageRawSource } from '../db/repositories/messagesRepo'
 import { hasUncachedAttachments, listAttachments } from '../db/repositories/attachmentsRepo'
 import { persistAttachments } from '../attachments/persist'
-import { decryptAndVerify, PGP_MESSAGE_MARKER, verifyCleartextMessage, verifyDetachedSignature, type SignatureCheck } from './pgpService'
+import { decryptAndVerify, encryptedTo, PGP_MESSAGE_MARKER, verifyCleartextMessage, verifyDetachedSignature, type SignatureCheck } from './pgpService'
 import { isInlineCleartextSigned, parsePgpMime } from '@waxy/core/pgpMimeParser'
 
 /**
@@ -52,15 +52,33 @@ async function bodiesFromEntity(
   return { textBody: parsed.text ?? null, htmlBody: parsed.html || null }
 }
 
-async function readEncrypted(db: SqlDb, accountId: string, detail: MessageDetail, ciphertext: string): Promise<MessageDetail> {
-  const accountKeys = await listAccountPrivateKeys(db, accountId)
-  if (accountKeys.length === 0) return { ...detail, pgpStatus: 'encrypted-failed' }
+/**
+ * Opens the ciphertext with the keys of the profile, the keys of the receiving account first; or says why it cannot be done.
+ *
+ * A mail is encrypted to a key and not to an account, so every private key of the profile is tried: one that came in on an address whose account never got the key is no less this person's. And the two ways of not
+ * opening are told apart, since they ask for different things: a message for a key that is not here wants the key imported, one that has its key and still does not open wants a look at the message.
+ */
+async function openCiphertext(
+  db: SqlDb,
+  accountId: string,
+  detail: MessageDetail,
+  ciphertext: string
+): Promise<{ plaintext: string; signatureValid: boolean | null } | { failure: PgpFailure }> {
+  const keys = (await listProfilePrivateKeys(db, accountId)).map((key) => key.privateKeyArmored)
+  const { keyIds, held } = await encryptedTo(ciphertext, keys)
+  if (!held) return { failure: { reason: 'noKey', keyIds } }
+  try {
+    return await decryptAndVerify(ciphertext, keys, await senderKeys(db, detail))
+  } catch (err) {
+    console.error('PGP decryption failed:', err instanceof Error ? err.message : err)
+    return { failure: { reason: 'unreadable', keyIds } }
+  }
+}
 
-  const { plaintext, signatureValid } = await decryptAndVerify(
-    ciphertext,
-    accountKeys.map((key) => key.privateKeyArmored),
-    await senderKeys(db, detail)
-  )
+async function readEncrypted(db: SqlDb, accountId: string, detail: MessageDetail, ciphertext: string): Promise<MessageDetail> {
+  const opened = await openCiphertext(db, accountId, detail, ciphertext)
+  if ('failure' in opened) return { ...detail, pgpStatus: 'encrypted-failed', pgpFailure: opened.failure }
+  const { plaintext, signatureValid } = opened
   const bodies = await bodiesFromEntity(db, accountId, detail, plaintext)
 
   return {
@@ -92,14 +110,9 @@ async function readInline(db: SqlDb, accountId: string, detail: MessageDetail): 
 
   if (!detail.textBody?.includes(PGP_MESSAGE_MARKER)) return detail
 
-  const accountKeys = await listAccountPrivateKeys(db, accountId)
-  if (accountKeys.length === 0) return detail
-
-  const { plaintext, signatureValid } = await decryptAndVerify(
-    detail.textBody,
-    accountKeys.map((key) => key.privateKeyArmored),
-    await senderKeys(db, detail)
-  )
+  const opened = await openCiphertext(db, accountId, detail, detail.textBody.slice(detail.textBody.indexOf(PGP_MESSAGE_MARKER)))
+  if ('failure' in opened) return { ...detail, pgpStatus: 'encrypted-failed', pgpFailure: opened.failure }
+  const { plaintext, signatureValid } = opened
   return {
     ...detail,
     textBody: plaintext,
