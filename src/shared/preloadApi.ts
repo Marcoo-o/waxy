@@ -137,6 +137,10 @@ export interface WaxyApi {
     exportVCard: () => ReturnType<Invoke<typeof IpcChannels.contactsExportVCard>>
     importThunderbird: () => ReturnType<Invoke<typeof IpcChannels.contactsImportThunderbird>>
   }
+  backup: {
+    create: (args: IpcInvokeMap[typeof IpcChannels.backupCreate]['args']) => ReturnType<Invoke<typeof IpcChannels.backupCreate>>
+    restore: (password: string) => ReturnType<Invoke<typeof IpcChannels.backupRestore>>
+  }
   pgp: {
     getKeyInfo: (accountId: string) => ReturnType<Invoke<typeof IpcChannels.pgpGetKeyInfo>>
     generateKeyPair: Invoke<typeof IpcChannels.pgpGenerateKeyPair>

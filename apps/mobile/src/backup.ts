@@ -16,107 +16,37 @@ import { newId } from './ids'
  * in use, or onto one that is not, and nothing the user changed since is overwritten.
  */
 
-export const BUNDLE_VERSION = 1
-
 /** The settings a backup carries: how the application looks and behaves, not what belongs to one device. */
-export const BACKED_UP_SETTINGS = ['appearance', 'fontScale', 'look', 'language', 'sort', 'conversations', 'safety', 'savedSearches', 'pgp', 'pgpKeyChoice', 'list', 'send'] as const
-
-export interface BundleAccount {
-  id: string
-  displayName: string
-  emailAddress: string
-  imapHost: string
-  imapPort: number
-  imapSecure: string
-  imapUsername: string
-  smtpHost: string | null
-  smtpPort: number | null
-  smtpSecure: string | null
-  smtpUsername: string | null
-  /** Only when the user asked for the passwords to be in the file. */
-  password?: string
-  smtpPassword?: string | null
-  color: string
-  createdAt: number
-}
-
-export interface BundleIdentity {
-  accountId: string
-  displayName: string
-  emailAddress: string
-  signature: string
-  isDefault: boolean
-  sortOrder: number
-}
-
-export interface BundleOwnKey {
-  fingerprint: string
-  accountId: string
-  publicKey: string
-  /** Only when the user asked for the private keys to be in the file. */
-  privateKey?: string
-  createdAt: number
-}
-
-export interface BundleRule {
-  accountId: string
-  name: string
-  matchMode: string
-  conditions: FilterCondition[]
-  /** A move says its folder by the path the server has for it, since the id is this phone's. */
-  actions: Array<FilterAction & { targetPath?: string }>
-  enabled: boolean
-  sortOrder: number
-}
-
-/** What backups called themselves before the application was named Waxy. */
-const LEGACY_APP = 'peregrine'
-
-export interface BackupBundle {
-  app: 'waxy'
-  version: number
-  createdAt: number
-  accounts: BundleAccount[]
-  identities: BundleIdentity[]
-  ownKeys: BundleOwnKey[]
-  contactKeys: Array<{ fingerprint: string; address: string; publicKey: string; createdAt: number }>
-  contacts: Array<{ name: string; email: string; createdAt: number }>
-  tags: Array<{ name: string; keyword: string; color: string; sortOrder: number }>
-  rules: BundleRule[]
-  settings: Record<string, string>
-}
-
-/** What goes into the file beyond what is always in it. */
-export interface BackupOptions {
-  passwords: boolean
-  privateKeys: boolean
-}
-
-/** How many of each there are or were. */
-export interface BackupCounts {
-  accounts: number
-  identities: number
-  keys: number
-  contacts: number
-  tags: number
-  rules: number
-  settings: number
-}
-
-export const NO_COUNTS: BackupCounts = { accounts: 0, identities: 0, keys: 0, contacts: 0, tags: 0, rules: 0, settings: 0 }
-
-export interface RestoreResult {
-  /** What was new and is there now. */
-  added: BackupCounts
-  /** What was there already and was left as it was. */
-  known: BackupCounts
-  /** Rules whose folder is not on this phone (yet): a restore after the account has been connected puts them back. */
-  rulesWithoutFolder: number
-  /** Accounts that were added without a password, which cannot connect until one is given. */
-  accountsWithoutPassword: number
-  /** What is in the file that this version does not know, which is left out. */
-  skipped: number
-}
+export const BACKED_UP_SETTINGS = [
+  'appearance',
+  'fontScale',
+  'look',
+  'language',
+  'sort',
+  'conversations',
+  'safety',
+  'savedSearches',
+  'pgp',
+  'pgpKeyChoice',
+  'list',
+  'send'
+] as const
+import {
+  BUNDLE_VERSION,
+  NO_COUNTS,
+  countsOf,
+  parseBundle,
+  type BackupBundle,
+  type BackupCounts,
+  type BackupOptions,
+  type BundleAccount,
+  type BundleIdentity,
+  type BundleOwnKey,
+  type BundleRule,
+  type RestoreResult
+} from '@waxy/core/backupBundle'
+export { BUNDLE_VERSION, NO_COUNTS, countsOf }
+export type { BackupBundle, BackupCounts, BackupOptions, BundleAccount, BundleIdentity, BundleOwnKey, BundleRule, RestoreResult }
 
 const parse = <T>(raw: string, fallback: T): T => {
   try {
@@ -139,16 +69,6 @@ export function countsText(counts: BackupCounts): string {
   ].filter((part) => part !== '')
   return parts.length > 0 ? parts.join(', ') : t('nichts')
 }
-
-export const countsOf = (bundle: BackupBundle): BackupCounts => ({
-  accounts: bundle.accounts.length,
-  identities: bundle.identities.length,
-  keys: bundle.ownKeys.length + bundle.contactKeys.length,
-  contacts: bundle.contacts.length,
-  tags: bundle.tags.length,
-  rules: bundle.rules.length,
-  settings: Object.keys(bundle.settings).length
-})
 
 /** Reads what the phone has into a bundle. */
 export async function collectBackup(db: SqlDb, options: BackupOptions, now: number = Date.now()): Promise<BackupBundle> {
@@ -201,12 +121,18 @@ export async function collectBackup(db: SqlDb, options: BackupOptions, now: numb
       publicKey: row.public_key as string,
       createdAt: row.created_at as number
     })),
-    contacts: (await db.all<{ name: string; email: string; created_at: number }>('SELECT name, email, created_at FROM contacts ORDER BY created_at, id')).map((row) => ({
-      name: row.name,
-      email: row.email,
-      createdAt: row.created_at
-    })),
-    tags: (await db.all<{ name: string; keyword: string; color: string; sort_order: number }>('SELECT name, keyword, color, sort_order FROM tags ORDER BY sort_order')).map((row) => ({
+    contacts: (await db.all<{ name: string; email: string; created_at: number }>('SELECT name, email, created_at FROM contacts ORDER BY created_at, id')).map(
+      (row) => ({
+        name: row.name,
+        email: row.email,
+        createdAt: row.created_at
+      })
+    ),
+    tags: (
+      await db.all<{ name: string; keyword: string; color: string; sort_order: number }>(
+        'SELECT name, keyword, color, sort_order FROM tags ORDER BY sort_order'
+      )
+    ).map((row) => ({
       name: row.name,
       keyword: row.keyword,
       color: row.color,
@@ -231,50 +157,28 @@ export async function collectBackup(db: SqlDb, options: BackupOptions, now: numb
 export const bundleBytes = (bundle: BackupBundle): Uint8Array => encodeUtf8(JSON.stringify(bundle))
 
 /** The file for a backup of what the phone has. */
-export async function makeBackup(db: SqlDb, cipher: BackupCipher, password: string, options: BackupOptions): Promise<{ file: Uint8Array; counts: BackupCounts }> {
+export async function makeBackup(
+  db: SqlDb,
+  cipher: BackupCipher,
+  password: string,
+  options: BackupOptions
+): Promise<{ file: Uint8Array; counts: BackupCounts }> {
   const bundle = await collectBackup(db, options)
   return { file: await cipher.seal(bundleBytes(bundle), password), counts: countsOf(bundle) }
 }
 
 export type OpenedBackup = { bundle: BackupBundle } | { problem: 'password' | 'notBackup' | 'newer' }
 
-const isList = (value: unknown): boolean => Array.isArray(value)
-
 /** Opens a file: the bundle, or why not. A wrong password and a file that is not a backup are not told apart by the file, which does not say; one that opens but is not a bundle is. */
 export async function openBackup(cipher: BackupCipher, file: Uint8Array, password: string): Promise<OpenedBackup> {
   const content = await cipher.open(file, password)
   if (content === null) return { problem: 'password' }
-  let given: Partial<BackupBundle> | null
-  try {
-    given = JSON.parse(decodeUtf8(content)) as Partial<BackupBundle> | null
-  } catch {
-    return { problem: 'notBackup' }
-  }
-  // A backup made while the application was still called Peregrine is one as well, and is put back as it was always.
-  const kind = given?.app as string | undefined
-  if (!given || (kind !== 'waxy' && kind !== LEGACY_APP) || typeof given.version !== 'number') return { problem: 'notBackup' }
-  if (given.version > BUNDLE_VERSION) return { problem: 'newer' }
-  // A list that a version left out is an empty one, so that an older file can be read.
-  const list = <T>(value: T[] | undefined): T[] => (isList(value) ? (value as T[]) : [])
-  return {
-    bundle: {
-      app: 'waxy',
-      version: given.version,
-      createdAt: given.createdAt ?? 0,
-      accounts: list(given.accounts),
-      identities: list(given.identities),
-      ownKeys: list(given.ownKeys),
-      contactKeys: list(given.contactKeys),
-      contacts: list(given.contacts),
-      tags: list(given.tags),
-      rules: list(given.rules),
-      settings: given.settings && typeof given.settings === 'object' ? given.settings : {}
-    }
-  }
+  return parseBundle(decodeUtf8(content))
 }
 
 const lower = (text: string): string => text.trim().toLowerCase()
-const accountKey = (account: { emailAddress: string; imapHost: string; imapUsername: string }): string => `${lower(account.emailAddress)}|${lower(account.imapHost)}|${lower(account.imapUsername)}`
+const accountKey = (account: { emailAddress: string; imapHost: string; imapUsername: string }): string =>
+  `${lower(account.emailAddress)}|${lower(account.imapHost)}|${lower(account.imapUsername)}`
 
 /** Puts a bundle back, adding what is not there and leaving what is. */
 export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<RestoreResult> {
@@ -284,8 +188,12 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
 
   await db.transaction(async (tx) => {
     // Accounts: one that is there (the same address, server and login) is the one the rest of the file belongs to; a new one gets an id of its own.
-    const existing = await tx.all<{ id: string; email_address: string; imap_host: string; imap_username: string }>('SELECT id, email_address, imap_host, imap_username FROM accounts')
-    const byKey = new Map(existing.map((row) => [accountKey({ emailAddress: row.email_address, imapHost: row.imap_host, imapUsername: row.imap_username }), row.id]))
+    const existing = await tx.all<{ id: string; email_address: string; imap_host: string; imap_username: string }>(
+      'SELECT id, email_address, imap_host, imap_username FROM accounts'
+    )
+    const byKey = new Map(
+      existing.map((row) => [accountKey({ emailAddress: row.email_address, imapHost: row.imap_host, imapUsername: row.imap_username }), row.id])
+    )
     const idOf = new Map<string, string>()
     const fresh = new Set<string>()
     for (const account of bundle.accounts) {
@@ -300,8 +208,21 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
         `INSERT INTO accounts (id, display_name, email_address, imap_host, imap_port, imap_secure, imap_username,
            smtp_host, smtp_port, smtp_secure, smtp_username, password, smtp_password, color, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id, account.displayName, account.emailAddress, account.imapHost, account.imapPort, account.imapSecure, account.imapUsername,
-        account.smtpHost, account.smtpPort, account.smtpSecure, account.smtpUsername, account.password ?? '', account.smtpPassword ?? null, account.color, account.createdAt
+        id,
+        account.displayName,
+        account.emailAddress,
+        account.imapHost,
+        account.imapPort,
+        account.imapSecure,
+        account.imapUsername,
+        account.smtpHost,
+        account.smtpPort,
+        account.smtpSecure,
+        account.smtpUsername,
+        account.password ?? '',
+        account.smtpPassword ?? null,
+        account.color,
+        account.createdAt
       )
       idOf.set(account.id, id)
       fresh.add(account.id)
@@ -324,7 +245,13 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
       const isDefault = fresh.has(identity.accountId) && identity.isDefault
       await tx.run(
         'INSERT INTO identities (id, account_id, display_name, email_address, signature, is_default, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        newId(), accountId, identity.displayName, identity.emailAddress, identity.signature, isDefault ? 1 : 0, identity.sortOrder
+        newId(),
+        accountId,
+        identity.displayName,
+        identity.emailAddress,
+        identity.signature,
+        isDefault ? 1 : 0,
+        identity.sortOrder
       )
       added.identities += 1
     }
@@ -334,7 +261,14 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
       const accountId = idOf.get(account.id) as string
       const has = await tx.get('SELECT 1 AS found FROM identities WHERE account_id = ?', accountId)
       if (!has) {
-        await tx.run('INSERT INTO identities (id, account_id, display_name, email_address, signature, is_default, sort_order) VALUES (?, ?, ?, ?, ?, 1, 0)', newId(), accountId, account.displayName, account.emailAddress, '')
+        await tx.run(
+          'INSERT INTO identities (id, account_id, display_name, email_address, signature, is_default, sort_order) VALUES (?, ?, ?, ?, ?, 1, 0)',
+          newId(),
+          accountId,
+          account.displayName,
+          account.emailAddress,
+          ''
+        )
         added.identities += 1
       }
     }
@@ -345,31 +279,73 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
       if (!accountId || key.privateKey === undefined) {
         // An own key without its private half is of no use as one, and the public half is kept with the others.
         if (accountId) {
-          const changes = (await tx.run('INSERT OR IGNORE INTO contact_keys (fingerprint, address, public_key, created_at) VALUES (?, ?, ?, ?)', key.fingerprint, lower(bundle.accounts.find((a) => a.id === key.accountId)?.emailAddress ?? ''), key.publicKey, key.createdAt)).changes
+          const changes = (
+            await tx.run(
+              'INSERT OR IGNORE INTO contact_keys (fingerprint, address, public_key, created_at) VALUES (?, ?, ?, ?)',
+              key.fingerprint,
+              lower(bundle.accounts.find((a) => a.id === key.accountId)?.emailAddress ?? ''),
+              key.publicKey,
+              key.createdAt
+            )
+          ).changes
           if (changes > 0) added.keys += 1
           else known.keys += 1
         } else result.skipped += 1
         continue
       }
-      const changes = (await tx.run('INSERT OR IGNORE INTO own_keys (fingerprint, account_id, public_key, private_key, created_at) VALUES (?, ?, ?, ?, ?)', key.fingerprint, accountId, key.publicKey, key.privateKey, key.createdAt)).changes
+      const changes = (
+        await tx.run(
+          'INSERT OR IGNORE INTO own_keys (fingerprint, account_id, public_key, private_key, created_at) VALUES (?, ?, ?, ?, ?)',
+          key.fingerprint,
+          accountId,
+          key.publicKey,
+          key.privateKey,
+          key.createdAt
+        )
+      ).changes
       if (changes > 0) added.keys += 1
       else known.keys += 1
     }
     for (const key of bundle.contactKeys) {
-      const changes = (await tx.run('INSERT OR IGNORE INTO contact_keys (fingerprint, address, public_key, created_at) VALUES (?, ?, ?, ?)', key.fingerprint, lower(key.address), key.publicKey, key.createdAt)).changes
+      const changes = (
+        await tx.run(
+          'INSERT OR IGNORE INTO contact_keys (fingerprint, address, public_key, created_at) VALUES (?, ?, ?, ?)',
+          key.fingerprint,
+          lower(key.address),
+          key.publicKey,
+          key.createdAt
+        )
+      ).changes
       if (changes > 0) added.keys += 1
       else known.keys += 1
     }
 
     for (const contact of bundle.contacts) {
-      const changes = (await tx.run('INSERT OR IGNORE INTO contacts (id, name, email, created_at) VALUES (?, ?, ?, ?)', newId(), contact.name, contact.email, contact.createdAt)).changes
+      const changes = (
+        await tx.run(
+          'INSERT OR IGNORE INTO contacts (id, name, email, created_at) VALUES (?, ?, ?, ?)',
+          newId(),
+          contact.name,
+          contact.email,
+          contact.createdAt
+        )
+      ).changes
       if (changes > 0) added.contacts += 1
       else known.contacts += 1
     }
 
     for (const tag of bundle.tags) {
       const next = await tx.get<{ n: number }>('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM tags')
-      const changes = (await tx.run('INSERT OR IGNORE INTO tags (id, name, keyword, color, sort_order) VALUES (?, ?, ?, ?, ?)', newId(), tag.name, tag.keyword, tag.color, next?.n ?? tag.sortOrder)).changes
+      const changes = (
+        await tx.run(
+          'INSERT OR IGNORE INTO tags (id, name, keyword, color, sort_order) VALUES (?, ?, ?, ?, ?)',
+          newId(),
+          tag.name,
+          tag.keyword,
+          tag.color,
+          next?.n ?? tag.sortOrder
+        )
+      ).changes
       if (changes > 0) added.tags += 1
       else known.tags += 1
     }
@@ -394,7 +370,13 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
         continue
       }
       const conditions = JSON.stringify(rule.conditions)
-      const same = await tx.get('SELECT 1 AS found FROM filter_rules WHERE account_id = ? AND name = ? AND conditions_json = ? AND actions_json = ?', accountId, rule.name, conditions, JSON.stringify(actions))
+      const same = await tx.get(
+        'SELECT 1 AS found FROM filter_rules WHERE account_id = ? AND name = ? AND conditions_json = ? AND actions_json = ?',
+        accountId,
+        rule.name,
+        conditions,
+        JSON.stringify(actions)
+      )
       if (same) {
         known.rules += 1
         continue
@@ -402,7 +384,14 @@ export async function restoreBackup(db: SqlDb, bundle: BackupBundle): Promise<Re
       const last = await tx.get<{ m: number | null }>('SELECT MAX(sort_order) AS m FROM filter_rules WHERE account_id = ?', accountId)
       await tx.run(
         'INSERT INTO filter_rules (id, account_id, name, match_mode, conditions_json, actions_json, enabled, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        newId(), accountId, rule.name, rule.matchMode, conditions, JSON.stringify(actions), rule.enabled ? 1 : 0, (last?.m ?? -1) + 1
+        newId(),
+        accountId,
+        rule.name,
+        rule.matchMode,
+        conditions,
+        JSON.stringify(actions),
+        rule.enabled ? 1 : 0,
+        (last?.m ?? -1) + 1
       )
       added.rules += 1
     }

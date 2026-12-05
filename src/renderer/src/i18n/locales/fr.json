@@ -1062,10 +1062,46 @@
       "key": "Clé"
     },
     "backup": {
-      "soon": "Le fichier de sauvegarde n'existe pas encore sur le bureau. L'appli du téléphone l'a ; le fichier suit le même format et le bureau pourra le lire et l'écrire plus tard.",
-      "today": "Ce qui peut déjà être sauvegardé",
-      "contacts": "Adresses en vCard : page « Adresses », « Enregistrer en vCard ».",
-      "keys": "Clés OpenPGP : page « Sécurité », sous « Clés »."
+      "make": "Créer une sauvegarde",
+      "makeHint": "Un fichier avec vos comptes, expéditeurs, adresses, étiquettes, règles, réglages et clés. Les messages n'y sont pas ; le serveur les a.",
+      "passwords": "Inclure les mots de passe des comptes",
+      "passwordsHint": "Sans eux, vous les saisissez à nouveau après la restauration.",
+      "privateKeys": "Inclure les clés privées",
+      "privateKeysHint": "Sans elles, vous ne pouvez pas lire d'anciens messages chiffrés sur un nouvel appareil.",
+      "password": "Mot de passe du fichier",
+      "passwordHint": "Au moins {{n}} caractères. Sans ce mot de passe le fichier ne peut pas être ouvert, et il n'y a aucun moyen de le contourner.",
+      "create": "Créer la sauvegarde …",
+      "created": "Enregistré dans {{path}} : {{counts}}.",
+      "restore": "Restaurer une sauvegarde",
+      "restoreHint": "Ajoute ce qui manque et laisse ce qui est déjà là tel quel. Un fichier du téléphone convient aussi.",
+      "restoreAction": "Choisir un fichier et restaurer …",
+      "restoreDone": "Restauré : {{added}} nouveaux, {{known}} déjà là.",
+      "noPassword_other": "{{count}} comptes ont été ajoutés sans mot de passe et ne pourront se connecter qu'une fois qu'il aura été saisi (Comptes → Modifier).",
+      "rulesWaiting_other": "{{count}} règles attendent que leurs dossiers soient là après la première synchronisation : restaurez alors la sauvegarde une fois de plus.",
+      "problem": {
+        "password": "Le mot de passe est incorrect, ou le fichier n'est pas une sauvegarde.",
+        "notBackup": "Le fichier n'est pas une sauvegarde Waxy.",
+        "newer": "Le fichier provient d'une version plus récente de Waxy. Mettez Waxy à jour et réessayez."
+      },
+      "counts": {
+        "accounts_one": "1 compte",
+        "accounts_other": "{{count}} comptes",
+        "identities_one": "1 expéditeur",
+        "identities_other": "{{count}} expéditeurs",
+        "keys_one": "1 clé",
+        "keys_other": "{{count}} clés",
+        "contacts_one": "1 adresse",
+        "contacts_other": "{{count}} adresses",
+        "tags_one": "1 étiquette",
+        "tags_other": "{{count}} étiquettes",
+        "rules_one": "1 règle",
+        "rules_other": "{{count}} règles",
+        "settings_one": "1 réglage",
+        "settings_other": "{{count}} réglages",
+        "nothing": "rien"
+      },
+      "noPassword_one": "{{count}} compte a été ajouté sans mot de passe et ne pourra se connecter qu'une fois qu'il aura été saisi (Comptes → Modifier).",
+      "rulesWaiting_one": "{{count}} règle attend que son dossier soit là après la première synchronisation : restaurez alors la sauvegarde une fois de plus."
     }
   }
 }

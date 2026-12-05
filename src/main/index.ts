@@ -25,6 +25,7 @@ import { registerMailContentIpc } from './ipc/mailContent'
 import { registerPrintIpc } from './ipc/print'
 import { registerSearchIpc } from './ipc/search'
 import { registerFilterRulesIpc } from './ipc/filterRules'
+import { registerBackupIpc } from './ipc/backup'
 import { registerContactsIpc } from './ipc/contacts'
 import { registerTasksIpc } from './ipc/tasks'
 import { registerTagsIpc } from './ipc/tags'
@@ -214,6 +215,7 @@ ${err.reason}`
   registerSearchIpc(ipcMain, db)
   registerFilterRulesIpc(ipcMain, db, accountManager)
   registerContactsIpc(ipcMain, db, () => mainWindow)
+  registerBackupIpc(ipcMain, db, () => mainWindow)
   registerTasksIpc(ipcMain, db)
   registerTagsIpc(ipcMain, db, accountManager)
   registerMessageSourceIpc(ipcMain, db, accountManager, () => mainWindow)

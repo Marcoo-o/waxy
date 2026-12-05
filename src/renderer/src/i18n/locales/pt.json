@@ -1062,10 +1062,46 @@
       "key": "Chave"
     },
     "backup": {
-      "soon": "O ficheiro de cópia ainda não existe no ambiente de trabalho. A app do telemóvel tem-no; o ficheiro segue o mesmo formato e o computador poderá lê-lo e escrevê-lo mais tarde.",
-      "today": "O que já pode ser guardado",
-      "contacts": "Endereços como vCard: página «Endereços», «Guardar como vCard».",
-      "keys": "Chaves OpenPGP: página «Segurança», em «Chaves»."
+      "make": "Criar uma cópia",
+      "makeHint": "Um ficheiro com as suas contas, remetentes, endereços, etiquetas, regras, definições e chaves. As mensagens não estão lá; o servidor tem-nas.",
+      "passwords": "Incluir as palavras-passe das contas",
+      "passwordsHint": "Sem elas, terá de as introduzir de novo ao restaurar.",
+      "privateKeys": "Incluir as chaves privadas",
+      "privateKeysHint": "Sem elas, não pode ler mensagens cifradas antigas num dispositivo novo.",
+      "password": "Palavra-passe do ficheiro",
+      "passwordHint": "Pelo menos {{n}} caracteres. Sem esta palavra-passe o ficheiro não se abre e não há maneira de contornar.",
+      "create": "Criar cópia …",
+      "created": "Guardado em {{path}}: {{counts}}.",
+      "restore": "Restaurar uma cópia",
+      "restoreHint": "Acrescenta o que falta e deixa o que já lá está como está. Um ficheiro do telemóvel também serve.",
+      "restoreAction": "Escolher um ficheiro e restaurar …",
+      "restoreDone": "Restaurado: {{added}} novos, {{known}} já lá estavam.",
+      "noPassword_other": "{{count}} contas foram adicionadas sem palavra-passe e só se ligam depois de a introduzir (Contas → Editar).",
+      "rulesWaiting_other": "{{count}} regras aguardam que as suas pastas existam após a primeira sincronização: então restaure a cópia outra vez.",
+      "problem": {
+        "password": "A palavra-passe está errada, ou o ficheiro não é uma cópia.",
+        "notBackup": "O ficheiro não é uma cópia do Waxy.",
+        "newer": "O ficheiro é de uma versão mais recente do Waxy. Atualize o Waxy e tente de novo."
+      },
+      "counts": {
+        "accounts_one": "1 conta",
+        "accounts_other": "{{count}} contas",
+        "identities_one": "1 remetente",
+        "identities_other": "{{count}} remetentes",
+        "keys_one": "1 chave",
+        "keys_other": "{{count}} chaves",
+        "contacts_one": "1 endereço",
+        "contacts_other": "{{count}} endereços",
+        "tags_one": "1 etiqueta",
+        "tags_other": "{{count}} etiquetas",
+        "rules_one": "1 regra",
+        "rules_other": "{{count}} regras",
+        "settings_one": "1 definição",
+        "settings_other": "{{count}} definições",
+        "nothing": "nada"
+      },
+      "noPassword_one": "{{count}} conta foi adicionada sem palavra-passe e só se liga depois de a introduzir (Contas → Editar).",
+      "rulesWaiting_one": "{{count}} regra aguarda que a sua pasta exista após a primeira sincronização: então restaure a cópia outra vez."
     }
   }
 }
